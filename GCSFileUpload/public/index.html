@@ -1,0 +1,400 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Google Cloud Storage File Upload</title>
+    <style>
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            max-width: 800px;
+            margin: 40px auto;
+            padding: 20px;
+            line-height: 1.6;
+            color: #333;
+        }
+        .container {
+            background: #f8f9fa;
+            padding: 30px;
+            border-radius: 10px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+        }
+        h1 {
+            color: #4285f4;
+            text-align: center;
+            margin-bottom: 30px;
+        }
+        .upload-section {
+            background: white;
+            padding: 20px;
+            border-radius: 8px;
+            margin-bottom: 20px;
+            border: 1px solid #e0e0e0;
+        }
+        .upload-section h3 {
+            margin-top: 0;
+            color: #555;
+        }
+        input[type="file"], input[type="url"], input[type="text"] {
+            width: 100%;
+            padding: 10px;
+            border: 2px solid #ddd;
+            border-radius: 5px;
+            font-size: 14px;
+            margin-bottom: 10px;
+        }
+        button {
+            background: #4285f4;
+            color: white;
+            padding: 12px 24px;
+            border: none;
+            border-radius: 5px;
+            cursor: pointer;
+            font-size: 14px;
+            font-weight: 500;
+        }
+        button:hover {
+            background: #3367d6;
+        }
+        button:disabled {
+            background: #ccc;
+            cursor: not-allowed;
+        }
+        .checkbox-container {
+            margin: 10px 0;
+        }
+        .checkbox-container input[type="checkbox"] {
+            width: auto;
+            margin-right: 8px;
+        }
+        .result {
+            margin-top: 20px;
+            padding: 15px;
+            border-radius: 5px;
+            font-family: monospace;
+            font-size: 12px;
+            white-space: pre-wrap;
+            max-height: 300px;
+            overflow-y: auto;
+        }
+        .success {
+            background: #d4edda;
+            border: 1px solid #c3e6cb;
+            color: #155724;
+        }
+        .error {
+            background: #f8d7da;
+            border: 1px solid #f5c6cb;
+            color: #721c24;
+        }
+        .loading {
+            background: #fff3cd;
+            border: 1px solid #ffeaa7;
+            color: #856404;
+        }
+        .file-list {
+            background: white;
+            padding: 20px;
+            border-radius: 8px;
+            border: 1px solid #e0e0e0;
+        }
+        .file-item {
+            padding: 8px 0;
+            border-bottom: 1px solid #eee;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        .file-item:last-child {
+            border-bottom: none;
+        }
+        .file-name {
+            font-weight: 500;
+        }
+        .file-size {
+            color: #666;
+            font-size: 12px;
+        }
+        .delete-btn {
+            background: #dc3545;
+            padding: 4px 8px;
+            font-size: 12px;
+        }
+        .delete-btn:hover {
+            background: #c82333;
+        }
+        .progress {
+            width: 100%;
+            height: 6px;
+            background: #e0e0e0;
+            border-radius: 3px;
+            margin: 10px 0;
+            overflow: hidden;
+        }
+        .progress-bar {
+            height: 100%;
+            background: #4285f4;
+            transition: width 0.3s ease;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🚀 Google Cloud Storage File Upload</h1>
+
+        <!-- Single File Upload -->
+        <div class="upload-section">
+            <h3>📁 Upload Single File</h3>
+            <input type="file" id="singleFile" />
+            <div class="checkbox-container">
+                <input type="checkbox" id="makePublicSingle" />
+                <label for="makePublicSingle">Make file publicly accessible</label>
+            </div>
+            <button onclick="uploadSingle()">Upload File</button>
+            <div class="progress" id="singleProgress" style="display: none;">
+                <div class="progress-bar" id="singleProgressBar"></div>
+            </div>
+            <div id="singleResult"></div>
+        </div>
+
+        <!-- Multiple Files Upload -->
+        <div class="upload-section">
+            <h3>📚 Upload Multiple Files</h3>
+            <input type="file" id="multipleFiles" multiple />
+            <div class="checkbox-container">
+                <input type="checkbox" id="makePublicMultiple" />
+                <label for="makePublicMultiple">Make files publicly accessible</label>
+            </div>
+            <button onclick="uploadMultiple()">Upload Files</button>
+            <div class="progress" id="multipleProgress" style="display: none;">
+                <div class="progress-bar" id="multipleProgressBar"></div>
+            </div>
+            <div id="multipleResult"></div>
+        </div>
+
+        <!-- URL Upload -->
+        <div class="upload-section">
+            <h3>🔗 Upload from URL</h3>
+            <input type="url" id="fileUrl" placeholder="https://example.com/file.jpg" />
+            <input type="text" id="urlFileName" placeholder="Optional custom filename" />
+            <div class="checkbox-container">
+                <input type="checkbox" id="makePublicUrl" />
+                <label for="makePublicUrl">Make file publicly accessible</label>
+            </div>
+            <button onclick="uploadFromUrl()">Upload from URL</button>
+            <div class="progress" id="urlProgress" style="display: none;">
+                <div class="progress-bar" id="urlProgressBar"></div>
+            </div>
+            <div id="urlResult"></div>
+        </div>
+
+        <!-- File List -->
+        <div class="file-list">
+            <h3>📋 Files in Bucket</h3>
+            <button onclick="listFiles()">Refresh File List</button>
+            <div id="fileList"></div>
+        </div>
+    </div>
+
+    <script>
+        // Utility functions
+        function showResult(elementId, content, type = 'success') {
+            const element = document.getElementById(elementId);
+            element.className = `result ${type}`;
+            element.textContent = JSON.stringify(content, null, 2);
+        }
+
+        function showProgress(progressId, show = true) {
+            document.getElementById(progressId).style.display = show ? 'block' : 'none';
+        }
+
+        function updateProgress(barId, percent) {
+            document.getElementById(barId).style.width = `${percent}%`;
+        }
+
+        // Upload single file
+        async function uploadSingle() {
+            const fileInput = document.getElementById('singleFile');
+            const makePublic = document.getElementById('makePublicSingle').checked;
+            
+            if (!fileInput.files[0]) {
+                showResult('singleResult', { error: 'Please select a file' }, 'error');
+                return;
+            }
+
+            const formData = new FormData();
+            formData.append('file', fileInput.files[0]);
+            formData.append('makePublic', makePublic);
+
+            showProgress('singleProgress');
+            updateProgress('singleProgressBar', 50);
+            showResult('singleResult', { message: 'Uploading...' }, 'loading');
+
+            try {
+                const response = await fetch('/upload', {
+                    method: 'POST',
+                    body: formData
+                });
+
+                updateProgress('singleProgressBar', 100);
+                const result = await response.json();
+
+                if (response.ok) {
+                    showResult('singleResult', result, 'success');
+                    listFiles(); // Refresh file list
+                } else {
+                    showResult('singleResult', result, 'error');
+                }
+            } catch (error) {
+                showResult('singleResult', { error: error.message }, 'error');
+            } finally {
+                setTimeout(() => showProgress('singleProgress', false), 1000);
+            }
+        }
+
+        // Upload multiple files
+        async function uploadMultiple() {
+            const fileInput = document.getElementById('multipleFiles');
+            const makePublic = document.getElementById('makePublicMultiple').checked;
+            
+            if (!fileInput.files.length) {
+                showResult('multipleResult', { error: 'Please select files' }, 'error');
+                return;
+            }
+
+            const formData = new FormData();
+            Array.from(fileInput.files).forEach(file => {
+                formData.append('files', file);
+            });
+            formData.append('makePublic', makePublic);
+
+            showProgress('multipleProgress');
+            updateProgress('multipleProgressBar', 50);
+            showResult('multipleResult', { message: `Uploading ${fileInput.files.length} files...` }, 'loading');
+
+            try {
+                const response = await fetch('/upload-multiple', {
+                    method: 'POST',
+                    body: formData
+                });
+
+                updateProgress('multipleProgressBar', 100);
+                const result = await response.json();
+
+                if (response.ok) {
+                    showResult('multipleResult', result, 'success');
+                    listFiles(); // Refresh file list
+                } else {
+                    showResult('multipleResult', result, 'error');
+                }
+            } catch (error) {
+                showResult('multipleResult', { error: error.message }, 'error');
+            } finally {
+                setTimeout(() => showProgress('multipleProgress', false), 1000);
+            }
+        }
+
+        // Upload from URL
+        async function uploadFromUrl() {
+            const url = document.getElementById('fileUrl').value;
+            const fileName = document.getElementById('urlFileName').value;
+            const makePublic = document.getElementById('makePublicUrl').checked;
+            
+            if (!url) {
+                showResult('urlResult', { error: 'Please enter a URL' }, 'error');
+                return;
+            }
+
+            showProgress('urlProgress');
+            updateProgress('urlProgressBar', 50);
+            showResult('urlResult', { message: 'Downloading and uploading...' }, 'loading');
+
+            try {
+                const response = await fetch('/upload-from-url', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify({
+                        url: url,
+                        fileName: fileName,
+                        makePublic: makePublic
+                    })
+                });
+
+                updateProgress('urlProgressBar', 100);
+                const result = await response.json();
+
+                if (response.ok) {
+                    showResult('urlResult', result, 'success');
+                    listFiles(); // Refresh file list
+                } else {
+                    showResult('urlResult', result, 'error');
+                }
+            } catch (error) {
+                showResult('urlResult', { error: error.message }, 'error');
+            } finally {
+                setTimeout(() => showProgress('urlProgress', false), 1000);
+            }
+        }
+
+        // List files
+        async function listFiles() {
+            try {
+                const response = await fetch('/files?limit=20');
+                const result = await response.json();
+
+                if (response.ok) {
+                    const fileListDiv = document.getElementById('fileList');
+                    
+                    if (result.files.length === 0) {
+                        fileListDiv.innerHTML = '<p>No files found in bucket</p>';
+                        return;
+                    }
+
+                    fileListDiv.innerHTML = result.files.map(file => `
+                        <div class="file-item">
+                            <div>
+                                <div class="file-name">${file.name}</div>
+                                <div class="file-size">Bucket: ${file.bucket}</div>
+                            </div>
+                            <button class="delete-btn" onclick="deleteFile('${file.name}')">Delete</button>
+                        </div>
+                    `).join('');
+                } else {
+                    document.getElementById('fileList').innerHTML = `<p class="error">Error: ${result.error}</p>`;
+                }
+            } catch (error) {
+                document.getElementById('fileList').innerHTML = `<p class="error">Error: ${error.message}</p>`;
+            }
+        }
+
+        // Delete file
+        async function deleteFile(fileName) {
+            if (!confirm(`Are you sure you want to delete ${fileName}?`)) {
+                return;
+            }
+
+            try {
+                const response = await fetch(`/files/${encodeURIComponent(fileName)}`, {
+                    method: 'DELETE'
+                });
+
+                const result = await response.json();
+
+                if (response.ok) {
+                    listFiles(); // Refresh file list
+                    alert(`File ${fileName} deleted successfully`);
+                } else {
+                    alert(`Error deleting file: ${result.error}`);
+                }
+            } catch (error) {
+                alert(`Error deleting file: ${error.message}`);
+            }
+        }
+
+        // Load file list on page load
+        document.addEventListener('DOMContentLoaded', listFiles);
+    </script>
+</body>
+</html>
