@@ -1,0 +1,27 @@
+{
+  "name": "gcs-stream-upload",
+  "version": "1.0.0",
+  "description": "Upload files as streams to Google Cloud Storage using Node.js",
+  "main": "index.js",
+  "scripts": {
+    "start": "node index.js",
+    "example": "node example.js"
+  },
+  "keywords": [
+    "google-cloud-storage",
+    "stream",
+    "upload",
+    "nodejs",
+    "gcs"
+  ],
+  "author": "",
+  "license": "MIT",
+  "dependencies": {
+    "@google-cloud/storage": "^7.7.0",
+    "fs": "*",
+    "path": "*"
+  },
+  "devDependencies": {
+    "dotenv": "^16.3.1"
+  }
+}
